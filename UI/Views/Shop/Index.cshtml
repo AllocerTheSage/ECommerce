@@ -1,0 +1,237 @@
+﻿@model Core.Concretes.DTOs.CartDto
+@{
+    ViewData["Title"] = "Sepetim";
+    var subTotal = Model.Items.Sum(x => x.DiscountedPrice * x.Quantity);
+}
+
+<style>
+    :root {
+        --primary: #6366f1;
+        --secondary: #0f172a;
+        --bg-subtle: #f8fafc;
+        --glass-border: rgba(226, 232, 240, 0.8);
+    }
+
+    body {
+        background-color: var(--bg-subtle);
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        color: var(--secondary);
+    }
+
+    /* Bento Grid Mantığı */
+    .bento-card {
+        background: #ffffff;
+        border: 1px solid var(--glass-border);
+        border-radius: 24px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+        .bento-card:hover {
+            box-shadow: 0 12px 30px rgba(99, 102, 241, 0.08);
+            border-color: #d1d5db;
+        }
+
+    /* Ürün Satırı */
+    .cart-item-row {
+        display: grid;
+        grid-template-columns: auto 1fr auto auto;
+        gap: 20px;
+        align-items: center;
+        padding: 20px;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+        .cart-item-row:last-child {
+            border-bottom: none;
+        }
+
+    .product-visual {
+        width: 110px;
+        height: 110px;
+        border-radius: 18px;
+        background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+
+        .product-visual img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+    /* Miktar Butonları */
+    .qty-stepper {
+        background: #f1f5f9;
+        border-radius: 14px;
+        padding: 6px;
+        display: flex;
+        gap: 12px;
+        align-items: center;
+    }
+
+    .stepper-btn {
+        width: 34px;
+        height: 34px;
+        background: #fff;
+        border: none;
+        border-radius: 10px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        color: var(--primary);
+        transition: 0.2s;
+    }
+
+        .stepper-btn:hover {
+            background: var(--primary);
+            color: #fff;
+            transform: translateY(-2px);
+        }
+
+    /* Sağ Panel - Yapışkan */
+    .summary-sticky {
+        position: sticky;
+        top: 2rem;
+    }
+
+    .btn-checkout {
+        background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+        border: none;
+        border-radius: 18px;
+        padding: 18px;
+        font-weight: 700;
+        letter-spacing: -0.5px;
+        transition: 0.3s;
+    }
+
+        .btn-checkout:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(99, 102, 241, 0.4);
+        }
+</style>
+
+<div class="container py-5">
+    <div class="row mb-5 align-items-center">
+        <div class="col-md-6">
+            <h1 class="display-6 fw-800 mb-1">Sepetim <span class="text-primary">.</span></h1>
+            <p class="text-muted fw-500">Seçtiğin ürünleri gözden geçir ve tamamla.</p>
+        </div>
+        <div class="col-md-6 text-md-end">
+            <button class="btn btn-outline-dark border-0 rounded-pill px-4">
+                <i class="fa-solid fa-arrow-left-long me-2"></i> Alışverişe Devam Et
+            </button>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="bento-card overflow-hidden">
+                @if (Model.Items.Any())
+                {
+                    @foreach (var item in Model.Items)
+                    {
+                        <div class="cart-item-row">
+                            <div class="product-visual">
+                                @if (!string.IsNullOrEmpty(item.ProductImage))
+                                {
+                                    <img src="@item.ProductImage" alt="@item.ProductName">
+                                }
+                                else
+                                {
+                                    <i class="fa-duotone fa-solid fa-sparkles fa-2x text-primary opacity-50"></i>
+                                }
+                            </div>
+
+                            <div>
+                                <h5 class="fw-700 mb-1">@item.ProductName</h5>
+                                <div class="d-flex gap-3 text-muted small">
+                                    <span><i class="fa-light fa-fingerprint me-1"></i> SKU-@item.ProductId</span>
+                                    <span class="text-success"><i class="fa-light fa-circle-check me-1"></i> Stokta</span>
+                                </div>
+                            </div>
+
+                            <div class="qty-stepper">
+                               
+                                <a class="btn btn-link text-dark px-2 border-0" asp-action="addToCart" asp-controller="shop" asp-route-pid="@item.ProductId" asp-route-quantity="-1"><i class="fa-solid fa-minus"></i></a>
+                                <span class="fw-bold px-1">@item.Quantity</span>
+                               
+                                <a class="btn btn-link text-dark px-2 border-0" asp-action="addToCart" asp-controller="shop" asp-route-pid="@item.ProductId" asp-route-quantity="1"><i class="fa-solid fa-plus"></i></a>
+
+                            </div>
+
+                            <div class="text-end" style="min-width: 140px;">
+                                <div class="h5 fw-800 mb-0">@((item.DiscountedPrice * item.Quantity).ToString("C2"))</div>
+                                <a class="btn btn-outline-secondary btn-sm border-0 rounded-circle p-2" asp-action="removeFromCart" asp-controller="shop" asp-route-pid="@item.ProductId">
+                                    <i class="fa-solid fa-trash-can text-danger"></i>
+                                </a>
+                      
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="p-5 text-center">
+                        <i class="fa-duotone fa-solid fa-basket-shopping-simple fa-4x text-muted mb-4"></i>
+                        <h3>Sepetin bomboş görünüyor.</h3>
+                        <p class="text-muted">Hadi, kendine güzel bir şeyler al!</p>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="summary-sticky">
+                <div class="bento-card p-4 mb-4">
+                    <h4 class="fw-800 mb-4">Genel Toplam</h4>
+
+                    <div class="space-y-3">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Ürünler</span>
+                            <span class="fw-600">@subTotal.ToString("C2")</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">KDV (%20)</span>
+                            <span class="fw-600 text-dark">Dahil</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-4">
+                            <span class="text-muted">Teslimat</span>
+                            <span class="text-success fw-700">ÜCRETSİZ</span>
+                        </div>
+                    </div>
+
+                    <div class="p-3 bg-light rounded-4 mb-4 border border-dashed border-primary">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <small class="text-primary fw-bold d-block">Ödenecek Tutar</small>
+                                <span class="h2 fw-800 mb-0">@subTotal.ToString("C2")</span>
+                            </div>
+                            <i class="fa-duotone fa-solid fa-wallet fa-2x text-primary opacity-25"></i>
+                        </div>
+                    </div>
+
+                    <form asp-action="create" asp-controller="order" method="post">
+                    <button type="submit" class="btn btn-checkout btn-primary w-100 mb-3 shadow-lg">
+                        Güvenle Öde <i class="fa-solid fa-chevron-right ms-2 small"></i>
+                    </button>
+                    </form>
+
+                    <div class="text-center mt-3">
+                        <p class="small text-muted"><i class="fa-solid fa-lock-keyhole me-1"></i> 256-bit SSL Şifreleme</p>
+                    </div>
+                </div>
+
+                <div class="bento-card p-4 bg-dark text-white border-0 overflow-hidden position-relative">
+                    <i class="fa-duotone fa-solid fa-gift fa-4x position-absolute end-0 bottom-0 opacity-10 translate-middle-y"></i>
+                    <h6 class="fw-800 mb-2">Hediye Çekin Var mı?</h6>
+                    <div class="input-group mt-3">
+                        <input type="text" class="form-control bg-transparent border-secondary text-white" placeholder="Kodu girin">
+                        <button class="btn btn-light fw-bold px-3">Ekle</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
